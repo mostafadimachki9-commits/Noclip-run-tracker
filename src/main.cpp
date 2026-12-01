@@ -41,16 +41,11 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
 class RunsPopup : public Popup {
 protected:
-    // Changed from setup() to init() for Geode v6 compatibility
-    bool init(float width, float height) {
-        if (!Popup::init(width, height)) return false;
-        
-        auto size = m_mainLayer->getContentSize();
-
+    bool setup() override {
         if (g_runs.empty()) {
             auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
             emptyLabel->setScale(0.5f);
-            emptyLabel->setPosition({ size.width / 2.f, size.height / 2.f });
+            emptyLabel->setPosition({ 150.f, 100.f });
             m_mainLayer->addChild(emptyLabel);
             return true;
         }
@@ -83,11 +78,11 @@ protected:
 public:
     static RunsPopup* create() {
         auto ret = new RunsPopup();
-        if (ret && ret->init(300.f, 200.f)) {
+        if (ret->init(300.f, 200.f)) {
             ret->autorelease();
             return ret;
         }
-        CC_SAFE_DELETE(ret);
+        delete ret;
         return nullptr;
     }
 };
