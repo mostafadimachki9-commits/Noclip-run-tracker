@@ -47,7 +47,7 @@ protected:
             auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
             emptyLabel->setScale(0.5f);
             emptyLabel->setPosition({ 150.f, 100.f });
-            m_mainLayer->addChild(static_cast<CCNode*>(emptyLabel));
+            m_mainLayer->addChild((CCNode*)emptyLabel);
             return true;
         }
 
@@ -64,15 +64,15 @@ protected:
             label->setScale(0.4f);
             label->setAnchorPoint({ 0.f, 0.5f });
             label->setPosition({ 5.f, y + lineHeight / 2.f });
-            content->addChild(static_cast<CCNode*>(label));
+            content->addChild((CCNode*)label);
             y += lineHeight;
         }
 
         content->setContentSize({ 280.f, std::max(y, 160.f) });
-        scroll->m_contentLayer->addChild(static_cast<CCNode*>(content));
+        scroll->m_contentLayer->addChild((CCNode*)content);
         scroll->moveToTop();
 
-        m_mainLayer->addChild(static_cast<CCNode*>(scroll));
+        m_mainLayer->addChild((CCNode*)scroll);
         return true;
     }
 
@@ -109,16 +109,16 @@ class $modify(FroggieEndLevelLayer, EndLevelLayer) {
         btn->setID("noclip-runs-btn"_spr);
 
         auto menu = CCMenu::create();
-        menu->addChild(static_cast<CCNode*>(btn));
+        menu->addChild((CCNode*)btn);
         menu->setPosition({ winSize.width - 35.f, winSize.height - 35.f });
         menu->setID("noclip-runs-menu"_spr);
         
-        this->addChild(static_cast<CCNode*>(menu));
+        this->addChild((CCNode*)menu);
     }
 
     void onShowRuns(CCObject*) {
         if (auto popup = RunsPopup::create()) {
-            this->addChild(static_cast<CCNode*>(popup));
+            this->addChild((CCNode*)popup);
         }
     }
 };
