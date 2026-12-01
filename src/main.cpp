@@ -2,12 +2,10 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/ui/Popup.hpp>
-#include <Geode/binding/ScrollLayer.hpp>
 #include <fmt/format.h>
 
 using namespace geode::prelude;
 
-// ---------- Shared state ----------
 struct RunEntry {
     int startPercent;
     int endPercent;
@@ -16,7 +14,6 @@ struct RunEntry {
 static std::vector<RunEntry> g_runs;
 static int g_currentStartPercent = 0;
 
-// ---------- PlayLayer hook: track attempts ----------
 class $modify(FroggiePlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
         if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
@@ -27,15 +24,11 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        // This runs each time the player respawns — that's the start of a new attempt
         g_currentStartPercent = this->getCurrentPercentInt();
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("enabled")) {
-            // destroyPlayer is called on actual death.
-            // Under noclip it usually never gets past the noclip hook, so this
-            // only records real deaths (i.e. when noclip is off or practice mode).
             int deathPercent = this->getCurrentPercentInt();
             if (deathPercent >= g_currentStartPercent && !this->m_levelEndAnimationStarted) {
                 g_runs.push_back({ g_currentStartPercent, deathPercent });
@@ -46,7 +39,6 @@ class $modify(FroggiePlayLayer, PlayLayer) {
     }
 };
 
-// ---------- Popup that lists the runs ----------
 class RunsPopup : public Popup {
 protected:
     bool setup() override {
@@ -97,7 +89,6 @@ public:
     }
 };
 
-// ---------- EndLevelLayer hook: add the button ----------
 class $modify(FroggieEndLevelLayer, EndLevelLayer) {
     void showLayer(bool instant) {
         EndLevelLayer::showLayer(instant);
