@@ -1,0 +1,23 @@
+{
+    "geode": "6.0.0",
+    "gd": {
+        "ios": "2.2091",
+        "android": "2.2091",
+        "win": "2.2091",
+        "mac": "2.2091"
+    },
+    "id": "froggiexd.noclip-run-tracker",
+    "name": "Noclip Run Tracker",
+    "version": "v1.0.0",
+    "developer": "froggiexd",
+    "description": "Shows a list of your runs with start and death percentages on the completion screen.",
+    "tags": ["utility"],
+    "settings": {
+        "enabled": {
+            "name": "Enable Tracking",
+            "description": "Track runs and show the history button on the end screen.",
+            "type": "bool",
+            "default": true
+        }
+    }
+}
