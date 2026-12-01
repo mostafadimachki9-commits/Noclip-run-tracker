@@ -1,23 +1,31 @@
-name: Build Geode Mod (iOS)
+name: Build Geode Mod
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - "**"
 
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+        - name: iOS
+          os: macos-latest
+          target: iOS
+
+    name: ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the mod (iOS)
+      - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: iOS
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: noclip-run-tracker-ios
-          path: build/*.geode
+          combine: true
+          target: ${{ matrix.config.target }}
+          sdk: latest
+          direct-download: true
