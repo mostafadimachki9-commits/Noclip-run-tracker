@@ -54,8 +54,7 @@ static bool isHazardObject(GameObject* obj) {
     auto type = obj->m_objectType;
     return type == GameObjectType::Hazard ||
            type == GameObjectType::AnimatedHazard ||
-           type == GameObjectType::Spike ||
-           type == GameObjectType::Saw;
+           type == GameObjectType::Spike;
 }
 
 class $modify(FroggiePlayLayer, PlayLayer) {
