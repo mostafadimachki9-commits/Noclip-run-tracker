@@ -15,7 +15,14 @@ jobs:
         run: brew install ninja
 
       - name: Build the mod
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           target: iOS
-          sdk: 'given'
+          sdk: latest
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoclipRunTracker-iOS
+          path: ${{ steps.build.outputs.build-output }}
