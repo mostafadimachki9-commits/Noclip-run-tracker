@@ -39,7 +39,7 @@ class $modify(FroggiePlayLayer, PlayLayer) {
     }
 };
 
-class RunsPopup : public Popup<> {
+class RunsPopup : public Popup {
 protected:
     bool init(float width, float height) {
         if (!Popup::init(width, height)) return false;
@@ -47,13 +47,13 @@ protected:
         if (g_runs.empty()) {
             auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
             emptyLabel->setScale(0.5f);
-            emptyLabel->setPosition(CCPoint(150.f, 100.f));
+            emptyLabel->setPosition({ 150.f, 100.f });
             m_mainLayer->addChild(emptyLabel);
             return true;
         }
 
-        auto scroll = ScrollLayer::create(CCSize(280.f, 160.f));
-        scroll->setPosition(CCPoint(10.f, 10.f));
+        auto scroll = ScrollLayer::create({ 280.f, 160.f });
+        scroll->setPosition({ 10.f, 10.f });
 
         auto content = CCLayer::create();
         const float lineHeight = 22.f;
@@ -63,13 +63,13 @@ protected:
             auto text = fmt::format("Start {}%  ->  Died {}%", run.startPercent, run.endPercent);
             auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
             label->setScale(0.4f);
-            label->setAnchorPoint(CCPoint(0.f, 0.5f));
-            label->setPosition(CCPoint(5.f, y + lineHeight / 2.f));
+            label->setAnchorPoint({ 0.f, 0.5f });
+            label->setPosition({ 5.f, y + lineHeight / 2.f });
             content->addChild(label);
             y += lineHeight;
         }
 
-        content->setContentSize(CCSize(280.f, std::max(y, 160.f)));
+        content->setContentSize({ 280.f, std::max(y, 160.f) });
         scroll->m_contentLayer->addChild(content);
         scroll->moveToTop();
 
@@ -80,11 +80,11 @@ protected:
 public:
     static RunsPopup* create() {
         auto ret = new RunsPopup();
-        if (ret->init(300.f, 200.f)) {
+        if (ret && ret->init(300.f, 200.f)) {
             ret->autorelease();
             return ret;
         }
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 };
@@ -111,14 +111,14 @@ class $modify(FroggieEndLevelLayer, EndLevelLayer) {
 
         auto menu = CCMenu::create();
         menu->addChild(btn);
-        menu->setPosition(CCPoint(winSize.width - 35.f, winSize.height - 35.f));
+        menu->setPosition({ winSize.width - 35.f, winSize.height - 35.f });
         menu->setID("noclip-runs-menu"_spr);
         this->addChild(menu, 100);
     }
 
     void onShowRuns(CCObject*) {
         if (auto popup = RunsPopup::create()) {
-            popup->show();
+            this->addChild(popup, 101);
         }
     }
 };
