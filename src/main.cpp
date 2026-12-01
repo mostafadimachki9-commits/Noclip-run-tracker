@@ -117,7 +117,8 @@ class $modify(FroggieEndLevelLayer, EndLevelLayer) {
     }
 
     void onShowRuns(CCObject*) {
-        if (auto popup = RunsPopup::create()) {
+        auto popup = RunsPopup::create();
+        if (popup) {
             this->addChild((CCNode*)popup);
         }
     }
