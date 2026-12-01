@@ -1,8 +1,11 @@
-- name: Build the mod
-        id: build
-        uses: geode-sdk/build-geode-mod@main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          target: iOS
-          sdk: latest
+cmake_minimum_required(VERSION 3.21)
+project(NoclipRunTracker)
+
+if ("${CMAKE_SYSTEM_NAME}" STREQUAL "iOS" OR IOS)
+    set(CMAKE_OSX_ARCHITECTURES "arm64")
+endif()
+
+add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
+
+add_library(${PROJECT_NAME} SHARED src/main.cpp)
+setup_geode_mod(${PROJECT_NAME})
