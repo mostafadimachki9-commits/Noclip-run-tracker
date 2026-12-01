@@ -41,7 +41,9 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
 class RunsPopup : public Popup {
 protected:
-    bool setup() override {
+    bool init(float width, float height) {
+        if (!Popup::init(width, height)) return false;
+
         if (g_runs.empty()) {
             auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
             emptyLabel->setScale(0.5f);
@@ -78,11 +80,11 @@ protected:
 public:
     static RunsPopup* create() {
         auto ret = new RunsPopup();
-        if (ret->init(300.f, 200.f)) {
+        if (ret && ret->init(300.f, 200.f)) {
             ret->autorelease();
             return ret;
         }
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 };
