@@ -1,7 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/EndLevelLayer.hpp>
-#include <Geode/ui/Popup.hpp>
 #include <fmt/format.h>
 
 using namespace geode::prelude;
@@ -38,53 +37,63 @@ class $modify(FroggiePlayLayer, PlayLayer) {
     }
 };
 
-class RunsPopup : public Popup<> {
-protected:
-    bool init(float width, float height) {
-        if (!Popup::init(width, height)) return false;
-
-        if (g_runs.empty()) {
-            auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
-            emptyLabel->setScale(0.5f);
-            emptyLabel->setPosition({ 150.f, 100.f });
-            m_mainLayer->addChild((CCNode*)emptyLabel);
-            return true;
-        }
-
-        auto scroll = ScrollLayer::create({ 280.f, 160.f });
-        scroll->setPosition({ 10.f, 10.f });
-
-        auto content = CCLayer::create();
-        const float lineHeight = 22.f;
-        float y = 0.f;
-
-        for (auto& run : g_runs) {
-            auto text = fmt::format("Start {}%  ->  Died {}%", run.startPercent, run.endPercent);
-            auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
-            label->setScale(0.4f);
-            label->setAnchorPoint({ 0.f, 0.5f });
-            label->setPosition({ 5.f, y + lineHeight / 2.f });
-            content->addChild((CCNode*)label);
-            y += lineHeight;
-        }
-
-        content->setContentSize({ 280.f, std::max(y, 160.f) });
-        scroll->m_contentLayer->addChild((CCNode*)content);
-        scroll->moveToTop();
-
-        m_mainLayer->addChild((CCNode*)scroll);
-        return true;
-    }
-
+class RunsListLayer : public CCLayer {
 public:
-    static RunsPopup* create() {
-        auto ret = new RunsPopup();
-        if (ret && ret->init(300.f, 200.f)) {
+    static RunsListLayer* create() {
+        auto ret = new RunsListLayer();
+        if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
         CC_SAFE_DELETE(ret);
         return nullptr;
+    }
+
+    bool init() {
+        if (!CCLayer::init()) return false;
+
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+
+        auto bg = extension::CCScale9Sprite::create("square02_small.png");
+        bg->setContentSize({ 300.f, 200.f });
+        bg->setPosition({ winSize.width / 2.f, winSize.height / 2.f });
+        bg->setOpacity(200);
+        this->addChild((CCNode*)bg, -1);
+
+        auto menu = CCMenu::create();
+        auto btnSprite = CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
+        btnSprite->setScale(0.8f);
+        auto closeBtn = CCMenuItemSpriteExtra::create(btnSprite, this, menu_selector(RunsListLayer::onClose));
+        menu->addChild((CCNode*)closeBtn);
+        menu->setPosition({ winSize.width / 2.f + 135.f, winSize.height / 2.f + 85.f });
+        this->addChild((CCNode*)menu, 2);
+
+        if (g_runs.empty()) {
+            auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
+            emptyLabel->setScale(0.5f);
+            emptyLabel->setPosition({ winSize.width / 2.f, winSize.height / 2.f });
+            this->addChild((CCNode*)emptyLabel, 1);
+            return true;
+        }
+
+        float startY = winSize.height / 2.f + 70.f;
+        float lineHeight = 20.f;
+        int maxDisplay = std::min((int)g_runs.size(), 8);
+
+        for (int i = 0; i < maxDisplay; i++) {
+            auto& run = g_runs[i];
+            auto text = fmt::format("Start {}%  ->  Died {}%", run.startPercent, run.endPercent);
+            auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
+            label->setScale(0.4f);
+            label->setPosition({ winSize.width / 2.f, startY - (i * lineHeight) });
+            this->addChild((CCNode*)label, 1);
+        }
+
+        return true;
+    }
+
+    void onClose(CCObject*) {
+        this->removeFromParentAndCleanup(true);
     }
 };
 
@@ -117,9 +126,9 @@ class $modify(FroggieEndLevelLayer, EndLevelLayer) {
     }
 
     void onShowRuns(CCObject*) {
-        auto popup = RunsPopup::create();
-        if (popup) {
-            this->addChild((CCNode*)popup);
+        auto listLayer = RunsListLayer::create();
+        if (listLayer) {
+            this->addChild((CCNode*)listLayer, 100);
         }
     }
 };
