@@ -15,7 +15,6 @@ static std::vector<RunEntry> g_runs;
 static int g_currentStartPercent = 0;
 
 class $modify(FroggiePlayLayer, PlayLayer) {
-    // Swapped init() for onEnter() to bypass GD 2.2091 signature issues
     void onEnter() {
         PlayLayer::onEnter();
         g_runs.clear();
@@ -48,7 +47,7 @@ protected:
             auto emptyLabel = CCLabelBMFont::create("No runs recorded yet.", "bigFont.fnt");
             emptyLabel->setScale(0.5f);
             emptyLabel->setPosition({ 150.f, 100.f });
-            m_mainLayer->addChild(emptyLabel);
+            m_mainLayer->addChild(emptyLabel, 0, 0);
             return true;
         }
 
@@ -65,15 +64,15 @@ protected:
             label->setScale(0.4f);
             label->setAnchorPoint({ 0.f, 0.5f });
             label->setPosition({ 5.f, y + lineHeight / 2.f });
-            content->addChild(label);
+            content->addChild(label, 0, 0);
             y += lineHeight;
         }
 
         content->setContentSize({ 280.f, std::max(y, 160.f) });
-        scroll->m_contentLayer->addChild(content);
+        scroll->m_contentLayer->addChild(content, 0, 0);
         scroll->moveToTop();
 
-        m_mainLayer->addChild(scroll);
+        m_mainLayer->addChild(scroll, 0, 0);
         return true;
     }
 
@@ -113,12 +112,12 @@ class $modify(FroggieEndLevelLayer, EndLevelLayer) {
         menu->addChild(btn);
         menu->setPosition({ winSize.width - 35.f, winSize.height - 35.f });
         menu->setID("noclip-runs-menu"_spr);
-        this->addChild(menu, 100);
+        this->addChild(menu, 100, 0);
     }
 
     void onShowRuns(CCObject*) {
         if (auto popup = RunsPopup::create()) {
-            this->addChild(popup, 101);
+            this->addChild(popup, 101, 0);
         }
     }
 };
