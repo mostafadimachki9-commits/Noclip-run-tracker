@@ -24,13 +24,13 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        g_currentStartPercent = this->getCurrentPercentInt();
+        g_currentStartPercent = static_cast<int>(this->getCurrentPercent());
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("enabled")) {
-            int deathPercent = this->getCurrentPercentInt();
-            if (deathPercent >= g_currentStartPercent && !this->m_levelEndAnimationStarted) {
+            int deathPercent = static_cast<int>(this->getCurrentPercent());
+            if (deathPercent >= g_currentStartPercent) {
                 g_runs.push_back({ g_currentStartPercent, deathPercent });
                 if (g_runs.size() > 200) g_runs.erase(g_runs.begin());
             }
