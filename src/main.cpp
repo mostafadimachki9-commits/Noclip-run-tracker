@@ -18,7 +18,6 @@ static std::vector<RunEntry> g_runs;
 static int g_segmentStart = 0;
 static int g_latestPercent = 0;
 static float g_splitCooldown = 0.f;
-static bool g_wasDeadLastFrame = false;
 static bool g_recordedCompletion = false;
 
 static int getSafePercent(PlayLayer* pl) {
@@ -57,7 +56,6 @@ class $modify(FroggiePlayLayer, PlayLayer) {
         g_segmentStart = 0;
         g_latestPercent = 0;
         g_splitCooldown = 0.f;
-        g_wasDeadLastFrame = false;
         g_recordedCompletion = false;
     }
 
@@ -66,7 +64,6 @@ class $modify(FroggiePlayLayer, PlayLayer) {
         g_segmentStart = getSafePercent(this);
         g_latestPercent = g_segmentStart;
         g_splitCooldown = 0.f;
-        g_wasDeadLastFrame = false;
         g_recordedCompletion = false;
     }
 
@@ -83,16 +80,6 @@ class $modify(FroggiePlayLayer, PlayLayer) {
             g_latestPercent = currentPct;
         }
 
-        bool isDeadNow = this->m_isDead ||
-            (this->m_player1 && this->m_player1->m_isDead) ||
-            (this->m_player2 && this->m_player2->m_isDead);
-
-        // Detect rising edge of a noclip death/hit if QOLMod bypasses destroyPlayer
-        if (isDeadNow && !g_wasDeadLastFrame) {
-            triggerNoclipSplit(currentPct);
-        }
-        g_wasDeadLastFrame = isDeadNow;
-
         if (currentPct >= 100 && !g_recordedCompletion) {
             pushRunSegment(g_segmentStart, 100, true);
             g_segmentStart = 100;
@@ -102,7 +89,6 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("enabled")) {
-            // Ignore fake anti-cheat spike object if present
             if (object != this->m_anticheatSpike) {
                 triggerNoclipSplit(getSafePercent(this));
             }
