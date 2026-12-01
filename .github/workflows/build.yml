@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Ninja via Homebrew
+        run: brew install ninja
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
