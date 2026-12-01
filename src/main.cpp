@@ -49,6 +49,15 @@ static void triggerNoclipSplit(int currentPct) {
     }
 }
 
+static bool isHazardObject(GameObject* obj) {
+    if (!obj) return false;
+    auto type = obj->m_objectType;
+    return type == GameObjectType::Hazard ||
+           type == GameObjectType::AnimatedHazard ||
+           type == GameObjectType::Spike ||
+           type == GameObjectType::Saw;
+}
+
 class $modify(FroggiePlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
@@ -85,6 +94,24 @@ class $modify(FroggiePlayLayer, PlayLayer) {
             g_segmentStart = 100;
             g_recordedCompletion = true;
         }
+    }
+
+    void checkCollisions(PlayerObject* player, float dt, bool full) {
+        if (Mod::get()->getSettingValue<bool>("enabled") && player && g_splitCooldown <= 0.f) {
+            CCRect playerBox = player->getObjectRect();
+            int currentPct = getSafePercent(this);
+
+            if (currentPct > g_segmentStart && currentPct < 100) {
+                for (auto* obj : CCArrayExt<GameObject*>(this->m_objects)) {
+                    if (!isHazardObject(obj)) continue;
+                    if (playerBox.intersectsRect(obj->getObjectRect())) {
+                        triggerNoclipSplit(currentPct);
+                        break;
+                    }
+                }
+            }
+        }
+        PlayLayer::checkCollisions(player, dt, full);
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
