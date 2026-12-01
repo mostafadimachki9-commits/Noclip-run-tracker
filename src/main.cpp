@@ -3,6 +3,7 @@
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <fmt/format.h>
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 using namespace geode::prelude;
@@ -10,34 +11,112 @@ using namespace geode::prelude;
 struct RunEntry {
     int startPercent;
     int endPercent;
+    bool completed;
 };
 
 static std::vector<RunEntry> g_runs;
-static int g_currentStartPercent = 0;
+static int g_segmentStart = 0;
+static int g_latestPercent = 0;
+static float g_splitCooldown = 0.f;
+static bool g_wasDeadLastFrame = false;
+static bool g_recordedCompletion = false;
+
+static int getSafePercent(PlayLayer* pl) {
+    if (!pl) return 0;
+    float raw = pl->getCurrentPercent();
+    int pct = static_cast<int>(std::floor(raw + 0.5f));
+    return std::clamp(pct, 0, 100);
+}
+
+static void pushRunSegment(int startPct, int endPct, bool completed) {
+    startPct = std::clamp(startPct, 0, 100);
+    endPct = std::clamp(endPct, 0, 100);
+    if (endPct <= startPct) return;
+
+    g_runs.push_back({ startPct, endPct, completed });
+    if (g_runs.size() > 200) {
+        g_runs.erase(g_runs.begin());
+    }
+}
+
+static void triggerNoclipSplit(int currentPct) {
+    if (g_splitCooldown > 0.f) return;
+
+    int splitPct = std::max(currentPct, g_latestPercent);
+    if (splitPct > g_segmentStart && splitPct < 100) {
+        pushRunSegment(g_segmentStart, splitPct, false);
+        g_segmentStart = splitPct;
+        g_splitCooldown = 0.30f;
+    }
+}
 
 class $modify(FroggiePlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
         g_runs.clear();
-        g_currentStartPercent = 0;
+        g_segmentStart = 0;
+        g_latestPercent = 0;
+        g_splitCooldown = 0.f;
+        g_wasDeadLastFrame = false;
+        g_recordedCompletion = false;
     }
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        g_currentStartPercent = static_cast<int>(this->getCurrentPercent());
+        g_segmentStart = getSafePercent(this);
+        g_latestPercent = g_segmentStart;
+        g_splitCooldown = 0.f;
+        g_wasDeadLastFrame = false;
+        g_recordedCompletion = false;
+    }
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+        if (!Mod::get()->getSettingValue<bool>("enabled")) return;
+
+        if (g_splitCooldown > 0.f) {
+            g_splitCooldown = std::max(0.f, g_splitCooldown - dt);
+        }
+
+        int currentPct = getSafePercent(this);
+        if (currentPct > g_latestPercent) {
+            g_latestPercent = currentPct;
+        }
+
+        bool isDeadNow = this->m_isDead ||
+            (this->m_player1 && this->m_player1->m_isDead) ||
+            (this->m_player2 && this->m_player2->m_isDead);
+
+        // Detect rising edge of a noclip death/hit if QOLMod bypasses destroyPlayer
+        if (isDeadNow && !g_wasDeadLastFrame) {
+            triggerNoclipSplit(currentPct);
+        }
+        g_wasDeadLastFrame = isDeadNow;
+
+        if (currentPct >= 100 && !g_recordedCompletion) {
+            pushRunSegment(g_segmentStart, 100, true);
+            g_segmentStart = 100;
+            g_recordedCompletion = true;
+        }
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("enabled")) {
-            int deathPercent = static_cast<int>(this->getCurrentPercent());
-            if (deathPercent >= g_currentStartPercent) {
-                g_runs.push_back({ g_currentStartPercent, deathPercent });
-                if (g_runs.size() > 200) {
-                    g_runs.erase(g_runs.begin());
-                }
+            // Ignore fake anti-cheat spike object if present
+            if (object != this->m_anticheatSpike) {
+                triggerNoclipSplit(getSafePercent(this));
             }
         }
         PlayLayer::destroyPlayer(player, object);
+    }
+
+    void levelComplete() {
+        if (Mod::get()->getSettingValue<bool>("enabled") && !g_recordedCompletion) {
+            pushRunSegment(g_segmentStart, 100, true);
+            g_segmentStart = 100;
+            g_recordedCompletion = true;
+        }
+        PlayLayer::levelComplete();
     }
 };
 
@@ -60,7 +139,7 @@ public:
 
         auto bg = extension::CCScale9Sprite::create("GJ_square01.png");
         if (!bg) return false;
-        bg->setContentSize({ 300.f, 200.f });
+        bg->setContentSize({ 320.f, 210.f });
         bg->setPosition({ winSize.width / 2.f, winSize.height / 2.f });
         bg->setOpacity(220);
         this->addChild(bg, -1);
@@ -76,7 +155,7 @@ public:
             );
             menu->addChild(closeBtn);
         }
-        menu->setPosition({ winSize.width / 2.f + 135.f, winSize.height / 2.f + 85.f });
+        menu->setPosition({ winSize.width / 2.f + 145.f, winSize.height / 2.f + 90.f });
         this->addChild(menu, 2);
 
         if (g_runs.empty()) {
@@ -87,16 +166,20 @@ public:
             return true;
         }
 
-        float startY = winSize.height / 2.f + 70.f;
+        float startY = winSize.height / 2.f + 72.f;
         float lineHeight = 20.f;
-        int maxDisplay = std::min(static_cast<int>(g_runs.size()), 8);
+        int totalRuns = static_cast<int>(g_runs.size());
+        int startIndex = std::max(0, totalRuns - 8);
 
-        for (int i = 0; i < maxDisplay; i++) {
+        for (int i = startIndex; i < totalRuns; i++) {
+            int row = i - startIndex;
             auto& run = g_runs[i];
-            auto text = fmt::format("Start {}%  ->  Died {}%", run.startPercent, run.endPercent);
+            auto text = run.completed
+                ? fmt::format("{}-{} (Done)", run.startPercent, run.endPercent)
+                : fmt::format("{}-{}", run.startPercent, run.endPercent);
             auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
-            label->setScale(0.4f);
-            label->setPosition({ winSize.width / 2.f, startY - (i * lineHeight) });
+            label->setScale(0.42f);
+            label->setPosition({ winSize.width / 2.f, startY - (row * lineHeight) });
             this->addChild(label, 1);
         }
 
