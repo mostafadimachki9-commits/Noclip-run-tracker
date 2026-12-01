@@ -1,4 +1,21 @@
-- name: Build the mod
+name: Build Geode Mod
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja via Homebrew
+        run: brew install ninja
+
+      - name: Build the mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         env:
@@ -6,3 +23,9 @@
         with:
           target: iOS
           sdk: latest
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoclipRunTracker-iOS
+          path: ${{ steps.build.outputs.build-output }}
