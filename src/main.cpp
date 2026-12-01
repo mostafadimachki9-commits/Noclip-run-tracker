@@ -15,11 +15,11 @@ static std::vector<RunEntry> g_runs;
 static int g_currentStartPercent = 0;
 
 class $modify(FroggiePlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    // Swapped init() for onEnter() to bypass GD 2.2091 signature issues
+    void onEnter() {
+        PlayLayer::onEnter();
         g_runs.clear();
         g_currentStartPercent = 0;
-        return true;
     }
 
     void resetLevel() {
@@ -39,7 +39,7 @@ class $modify(FroggiePlayLayer, PlayLayer) {
     }
 };
 
-class RunsPopup : public Popup {
+class RunsPopup : public Popup<> {
 protected:
     bool init(float width, float height) {
         if (!Popup::init(width, height)) return false;
