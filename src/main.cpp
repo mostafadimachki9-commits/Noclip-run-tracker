@@ -87,29 +87,23 @@ class $modify(FroggiePlayLayer, PlayLayer) {
             g_latestPercent = currentPct;
         }
 
+        if (g_splitCooldown <= 0.f && this->m_player1 && currentPct > g_segmentStart && currentPct < 100) {
+            CCPoint pPos = this->m_player1->getPosition();
+            for (auto* obj : CCArrayExt<GameObject*>(this->m_objects)) {
+                if (!isHazardObject(obj)) continue;
+                float dist = ccpDistance(pPos, obj->getPosition());
+                if (dist < 22.f) {
+                    triggerNoclipSplit(currentPct);
+                    break;
+                }
+            }
+        }
+
         if (currentPct >= 100 && !g_recordedCompletion) {
             pushRunSegment(g_segmentStart, 100, true);
             g_segmentStart = 100;
             g_recordedCompletion = true;
         }
-    }
-
-    void checkCollisions(PlayerObject* player, float dt, bool full) {
-        if (Mod::get()->getSettingValue<bool>("enabled") && player && g_splitCooldown <= 0.f) {
-            CCRect playerBox = player->getObjectRect();
-            int currentPct = getSafePercent(this);
-
-            if (currentPct > g_segmentStart && currentPct < 100) {
-                for (auto* obj : CCArrayExt<GameObject*>(this->m_objects)) {
-                    if (!isHazardObject(obj)) continue;
-                    if (playerBox.intersectsRect(obj->getObjectRect())) {
-                        triggerNoclipSplit(currentPct);
-                        break;
-                    }
-                }
-            }
-        }
-        PlayLayer::checkCollisions(player, dt, full);
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
