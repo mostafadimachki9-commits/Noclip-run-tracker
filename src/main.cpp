@@ -41,7 +41,10 @@ class $modify(FroggiePlayLayer, PlayLayer) {
 
 class RunsPopup : public Popup {
 protected:
-    bool setup() override {
+    // Changed from setup() to init() for Geode v6 compatibility
+    bool init(float width, float height) {
+        if (!Popup::init(width, height)) return false;
+        
         auto size = m_mainLayer->getContentSize();
 
         if (g_runs.empty()) {
@@ -80,11 +83,11 @@ protected:
 public:
     static RunsPopup* create() {
         auto ret = new RunsPopup();
-        if (ret->init(300.f, 200.f)) {
+        if (ret && ret->init(300.f, 200.f)) {
             ret->autorelease();
             return ret;
         }
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 };
